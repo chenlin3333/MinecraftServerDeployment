@@ -5,7 +5,7 @@ export MINECRAFT_SERVER_URL="${minecraft_server_url}"
 export INITIAL_RAM_SIZE="${initial_ram_size}"
 export MAX_RAM_SIZE="${max_ram_size}"
 export IDLE_TIMEOUT="${idle_timeout}"
-export SERVER_ADDRESS="${server_address}:25565"
+export SERVER_ADDRESS="${server_address}"
 export REGION="${region}"
 
 mount_EBS_volume() {
@@ -17,8 +17,22 @@ mount_EBS_volume() {
     while [ ! -b /dev/sdf ]; do
         sleep 1
     done
-    sudo mkfs -t ext4 /dev/sdf
-    sudo mount /dev/sdf /mnt/minecraft/server
+
+    if ! sudo blkid /dev/sdf >/dev/null 2>&1; then
+        sudo mkfs -t ext4 /dev/sdf
+    fi
+
+    # Get the persistent UUID (since device names can shift across reboots)
+    UUID=$(sudo blkid -s UUID -o value /dev/sdf)
+
+    # Add to /etc/fstab if not already present so it auto-mounts on restarts
+    if ! grep -q "$UUID" /etc/fstab; then
+        echo "UUID=$UUID  /mnt/minecraft/server  ext4  defaults,nofail  0  2" | sudo tee -a /etc/fstab
+    fi
+
+    # Mount everything defined in /etc/fstab
+    sudo mount -a
+    sudo chown -R minecraft-user:minecraft-user /mnt/minecraft/server
 }
 
 install_dependencies() {
@@ -34,7 +48,8 @@ EOF
 install_dependencies
 mount_EBS_volume
 
-metadata_token=$(curl -X PUT "http://169.254.169" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" -s)
+metadata_token=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
 export INSTANCE_ID=$(curl -H "X-aws-ec2-metadata-token: $metadata_token" -s http://169.254.169.254/latest/meta-data/instance-id)
 curl -o server.jar "$MINECRAFT_SERVER_URL"
 sudo mv server.jar /mnt/minecraft/server/

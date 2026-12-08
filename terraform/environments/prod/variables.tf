@@ -49,5 +49,5 @@ variable "storage_size" {
 variable "idle_timeout" {
   description = "How timeout in minutes the minecraft server can be empty until it is closed"
   type        = number
-  default     = 15
+  default     = 5
 }

@@ -21,10 +21,36 @@ terraform {
 /*
   Compute and Storage Configuration
 */
+
+resource "aws_instance" "server_proxy" {
+  ami                  = data.aws_ami.aws_linux_ami.id
+  instance_type        = "t4g.nano"
+  availability_zone    = var.availability_zone
+  iam_instance_profile = aws_iam_instance_profile.ec2_lifecycle_profile.name
+
+  user_data = templatefile("${path.module}/scripts/proxy_bootstrap.sh", {
+    region                = data.aws_region.current.region
+    minecraft_instance_id = aws_instance.minecraft_server.id
+    proxy_script          = file("${path.module}/scripts/minecraft_proxy.py")
+  })
+
+  user_data_replace_on_change = true
+  subnet_id                   = aws_subnet.public_subnet.id
+
+  vpc_security_group_ids = [
+    aws_security_group.server_proxy_sg.id
+  ]
+
+  tags = {
+    Name = "Server-Proxy-EC2"
+  }
+}
+
 resource "aws_instance" "minecraft_server" {
-  ami               = data.aws_ami.aws_linux_ami.id
-  instance_type     = "t4g.medium"
-  availability_zone = var.availability_zone
+  ami                  = data.aws_ami.aws_linux_ami.id
+  instance_type        = "t4g.medium"
+  availability_zone    = var.availability_zone
+  iam_instance_profile = aws_iam_instance_profile.ec2_lifecycle_profile.name
 
   user_data = templatefile("${path.module}/scripts/server_bootstrap.sh", {
     java_version         = var.java_version
@@ -49,6 +75,65 @@ resource "aws_instance" "minecraft_server" {
     Name = "Minecraft-Server-EC2"
   }
 }
+
+resource "aws_iam_role" "ec2_lifecycle_role" {
+  name = "ec2-lifecycle-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ec2.amazonaws.com"
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_policy" "ec2_lifecycle_policy" {
+  name        = "ec2-lifecycle-policy"
+  description = "Allows permissions to start and stop Minecraft-Server-EC2"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowStartStopMinecraftEC2"
+        Effect = "Allow"
+        Action = [
+          "ec2:StartInstances",
+          "ec2:StopInstances"
+        ]
+        Resource = "arn:aws:ec2:*:*:instance/*"
+        Condition = {
+          StringEquals = {
+            "ec2:ResourceTag/Name" = "Minecraft-Server-EC2"
+          }
+        }
+      },
+      {
+        Sid    = "AllowDescribeInstances",
+        Effect = "Allow",
+        Action = ["ec2:DescribeInstances"]
+        Resource : "*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "attach_lifecycle_policy" {
+  role       = aws_iam_role.ec2_lifecycle_role.name
+  policy_arn = aws_iam_policy.ec2_lifecycle_policy.arn
+}
+
+resource "aws_iam_instance_profile" "ec2_lifecycle_profile" {
+  name = "ec2-lifecycle-profile"
+  role = aws_iam_role.ec2_lifecycle_role.name
+}
+
 
 resource "aws_ebs_volume" "minecraft_server_storage" {
   availability_zone = aws_instance.minecraft_server.availability_zone
@@ -181,6 +266,35 @@ resource "aws_security_group" "minecraft_server_sg" {
   vpc_id = aws_vpc.minecraft_server_vpc.id
 
   ingress {
+    description     = "Allow minecraft traffic from proxy"
+    from_port       = 25565
+    to_port         = 25565
+    protocol        = "tcp"
+    security_groups = [aws_security_group.server_proxy_sg.id]
+  }
+
+  ingress {
+    description = "Allow SSH access for debugging only"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description = "Allow outbound traffic"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_security_group" "server_proxy_sg" {
+  name   = "server-proxy-security-group"
+  vpc_id = aws_vpc.minecraft_server_vpc.id
+
+  ingress {
     description = "Allow players to connect to the server listening on port 25565"
     from_port   = 25565
     to_port     = 25565
@@ -214,12 +328,8 @@ resource "aws_eip" "minecraft_server_eip" {
 }
 
 resource "aws_eip_association" "minecraft_eip_association" {
-  instance_id   = aws_instance.minecraft_server.id
+  instance_id   = aws_instance.server_proxy.id
   allocation_id = aws_eip.minecraft_server_eip.id
 }
-
-/*
-  Server State Infrastructure
-*/
 
 
