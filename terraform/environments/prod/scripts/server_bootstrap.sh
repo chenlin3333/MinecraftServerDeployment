@@ -17,8 +17,22 @@ mount_EBS_volume() {
     while [ ! -b /dev/sdf ]; do
         sleep 1
     done
-    sudo mkfs -t ext4 /dev/sdf
-    sudo mount /dev/sdf /mnt/minecraft/server
+
+    if ! sudo blkid /dev/sdf >/dev/null 2>&1; then
+        sudo mkfs -t ext4 /dev/sdf
+    fi
+
+    # Get the persistent UUID (since device names can shift across reboots)
+    UUID=$(sudo blkid -s UUID -o value /dev/sdf)
+
+    # Add to /etc/fstab if not already present so it auto-mounts on restarts
+    if ! grep -q "$UUID" /etc/fstab; then
+        echo "UUID=$UUID  /mnt/minecraft/server  ext4  defaults,nofail  0  2" | sudo tee -a /etc/fstab
+    fi
+
+    # Mount everything defined in /etc/fstab
+    sudo mount -a
+    sudo chown -R minecraft-user:minecraft-user /mnt/minecraft/server
 }
 
 install_dependencies() {
