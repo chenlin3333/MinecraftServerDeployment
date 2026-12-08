@@ -3,7 +3,10 @@
 export MINECRAFT_INSTANCE_ID="${minecraft_instance_id}"
 export REGION="${region}"
 
-python3 -m pip install boto3
+# Setup environment for Minecraft proxy script
+dnf install -y python3
+python3 -m venv /opt/venv
+/opt/venv/bin/pip install --upgrade pip boto3
 
 cat <<EOF > /opt/minecraft_proxy.py
 ${proxy_script}
@@ -17,7 +20,7 @@ After=minecraft_server.service
 
 [Service]
 User=root
-ExecStart=/usr/bin/python3 /opt/minecraft_proxy.py
+ExecStart=/opt/venv/bin/python /opt/minecraft_proxy.py
 Restart=on-failure
 
 Environment="INSTANCE_ID=$MINECRAFT_INSTANCE_ID"

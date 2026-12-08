@@ -34,7 +34,8 @@ resource "aws_instance" "server_proxy" {
     proxy_script          = file("${path.module}/scripts/minecraft_proxy.py")
   })
 
-  subnet_id = aws_subnet.public_subnet.id
+  user_data_replace_on_change = true
+  subnet_id                   = aws_subnet.public_subnet.id
 
   vpc_security_group_ids = [
     aws_security_group.server_proxy_sg.id
@@ -94,7 +95,7 @@ resource "aws_iam_role" "ec2_lifecycle_role" {
 
 resource "aws_iam_policy" "ec2_lifecycle_policy" {
   name        = "ec2-lifecycle-policy"
-  description = "Allows permissions to start/stop Minecraft-Server-EC2"
+  description = "Allows permissions to start and stop Minecraft-Server-EC2"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -102,7 +103,7 @@ resource "aws_iam_policy" "ec2_lifecycle_policy" {
       {
         Sid    = "AllowStartStopMinecraftEC2"
         Effect = "Allow"
-        actions = [
+        Action = [
           "ec2:StartInstances",
           "ec2:StopInstances"
         ]
@@ -112,6 +113,12 @@ resource "aws_iam_policy" "ec2_lifecycle_policy" {
             "ec2:ResourceTag/Name" = "Minecraft-Server-EC2"
           }
         }
+      },
+      {
+        Sid    = "AllowDescribeInstances",
+        Effect = "Allow",
+        Action = ["ec2:DescribeInstances"]
+        Resource : "*"
       }
     ]
   })

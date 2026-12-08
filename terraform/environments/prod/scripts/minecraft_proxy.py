@@ -5,6 +5,7 @@ import time
 
 INSTANCE_ID = os.environ.get("INSTANCE_ID")
 REGION = os.environ.get("REGION")
+LISTEN_HOST = "0.0.0.0"
 MINECRAFT_PORT = 25565
 STARTUP_TIMEOUT = 200
 RETRY_INTERVAL = 3
@@ -169,12 +170,12 @@ async def main():
     server = await asyncio.start_server(
         handle_connection,
         LISTEN_HOST,
-        LISTEN_PORT
+        MINECRAFT_PORT
     )
 
     print(
         f"Minecraft proxy listening on "
-        f"{LISTEN_HOST}:{LISTEN_PORT}"
+        f"{LISTEN_HOST}:{MINECRAFT_PORT}"
     )
     async with server:
         await server.serve_forever()
