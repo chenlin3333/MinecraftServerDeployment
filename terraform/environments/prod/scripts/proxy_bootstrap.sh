@@ -8,6 +8,18 @@ dnf install -y python3
 python3 -m venv /opt/venv
 /opt/venv/bin/pip install --upgrade pip boto3
 
+dnf install -y amazon-cloudwatch-agent
+
+cat <<EOF > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+${cloudwatch_config}
+EOF
+
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+-a fetch-config \
+-m ec2 \
+-c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json \
+-s
+
 cat <<EOF > /opt/minecraft_proxy.py
 ${proxy_script}
 EOF

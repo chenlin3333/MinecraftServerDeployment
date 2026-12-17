@@ -2,6 +2,7 @@ import asyncio
 import boto3
 import os
 import time
+import logging
 
 INSTANCE_ID = os.environ.get("INSTANCE_ID")
 REGION = os.environ.get("REGION")
@@ -9,6 +10,20 @@ LISTEN_HOST = "0.0.0.0"
 MINECRAFT_PORT = 25565
 STARTUP_TIMEOUT = 200
 RETRY_INTERVAL = 3
+
+
+LOG_FILE = "/var/log/minecraft-proxy.log"
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s: %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE),
+        logging.StreamHandler()
+    ]
+)
+
+logger = logging.getLogger("minecraft-proxy")
 
 ec2 = boto3.client("ec2", region_name=REGION)
 
@@ -35,14 +50,14 @@ async def start_minecraft():
         while time.monotonic() < deadline:
             info = await asyncio.to_thread(get_instance_info)
             state = info["state"]
-            print(f"Minecraft EC2 state: {state}")
+            logger.info(f"Minecraft EC2 state: {state}")
 
             if state == "running":
-                print("Minecraft EC2 is running!")
+                logger.info("Minecraft EC2 is running!")
                 return info["private_ip"]
             elif state == "stopped":
                 if not start_requested:
-                    print("Starting Minecraft EC2...")
+                    logger.info("Starting Minecraft EC2...")
                     await asyncio.to_thread(
                         ec2.start_instances,
                         InstanceIds=[INSTANCE_ID]
@@ -57,7 +72,7 @@ async def start_minecraft():
         raise TimeoutError("Minecraft EC2 startup timed out")
 
 async def wait_for_minecraft(private_ip):
-    print("Waiting for Minecraft server to become ready...")
+    logger.info("Waiting for Minecraft server to become ready...")
     deadline = time.monotonic() + STARTUP_TIMEOUT
 
     while time.monotonic() < deadline:
@@ -72,7 +87,7 @@ async def wait_for_minecraft(private_ip):
             writer.close()
             await writer.wait_closed()
 
-            print("Minecraft server is accepting connections!")
+            logger.info("Minecraft server is accepting connections!")
             return
         except (OSError, asyncio.TimeoutError):
             await asyncio.sleep(RETRY_INTERVAL)
@@ -126,7 +141,7 @@ async def forward_traffic(
 
 async def handle_connection(client_reader, client_writer):
     client_address = client_writer.get_extra_info("peername")
-    print(f"Player connecting: {client_address}")
+    logger.info(f"Player connecting: {client_address}")
     server_writer = None
 
     try:
@@ -137,7 +152,7 @@ async def handle_connection(client_reader, client_writer):
         await wait_for_minecraft(private_ip)
 
         # Connect player to Minecraft
-        print(f"Forwarding player to {private_ip}")
+        logger.info(f"Forwarding player to {private_ip}")
 
         server_reader, server_writer = await asyncio.wait_for(
             asyncio.open_connection(
@@ -154,9 +169,9 @@ async def handle_connection(client_reader, client_writer):
             server_reader,
             server_writer
         )
-        print(f"Player disconnected: {client_address}")
+        logger.info(f"Player disconnected: {client_address}")
     except Exception as error:
-        print(f"Connection failed: {error}")
+        logger.error(f"Connection failed: {error}")
     finally:
         client_writer.close()
         await asyncio.gather(
@@ -173,7 +188,7 @@ async def main():
         MINECRAFT_PORT
     )
 
-    print(
+    logger.info(
         f"Minecraft proxy listening on "
         f"{LISTEN_HOST}:{MINECRAFT_PORT}"
     )
@@ -184,4 +199,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Proxy shutting down")
+        logger.info("Proxy shutting down")
