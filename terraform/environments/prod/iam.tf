@@ -15,32 +15,6 @@ resource "aws_iam_role" "ec2_role" {
   })
 }
 
-resource "aws_iam_role_policy" "cloudwatch_metrics_policy" {
-  name = "minecraft-cloudwatch-policy"
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-
-    Statement = [
-      {
-        Effect = "Allow"
-
-        Action = [
-          "cloudwatch:PutMetricData"
-        ]
-
-        Resource = "*"
-
-        Condition = {
-          StringEquals = {
-            "cloudwatch:namespace" = "Minecraft/Infrastructure"
-          }
-        }
-      }
-    ]
-  })
-}
-
 resource "aws_iam_policy" "ec2_lifecycle_policy" {
   name        = "ec2-lifecycle-policy"
   description = "Allows permissions to start and stop Minecraft-Server-EC2"
@@ -80,6 +54,11 @@ resource "aws_iam_role_policy_attachment" "attach_lifecycle_policy" {
 resource "aws_iam_role_policy_attachment" "attach_cloudwatch_policy" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = aws_iam_policy.cloudwatch_metrics_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.ec2_role.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
 }
 
 resource "aws_iam_instance_profile" "ec2_profile" {

@@ -8,7 +8,7 @@ resource "aws_instance" "server_proxy" {
     region                = data.aws_region.current.region
     minecraft_instance_id = aws_instance.minecraft_server.id
     proxy_script          = file("${path.module}/scripts/minecraft_proxy.py")
-    cloudwatch_config     = file("${path.module}/cloudwatch/cloudwatch_agent.json")
+    cloudwatch_config     = file("${path.module}/cloudwatch/proxy_cloudwatch_agent.json")
   })
 
   user_data_replace_on_change = true
@@ -38,6 +38,7 @@ resource "aws_instance" "minecraft_server" {
     server_address       = aws_eip.minecraft_server_eip.public_ip
     region               = data.aws_region.current.region
     idle_monitor_script  = file("${path.module}/scripts/idle_monitor.py")
+    cloudwatch_config     = file("${path.module}/cloudwatch/server_cloudwatch_agent.json")
   })
 
   user_data_replace_on_change = true

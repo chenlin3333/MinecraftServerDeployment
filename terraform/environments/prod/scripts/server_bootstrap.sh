@@ -36,6 +36,7 @@ mount_EBS_volume() {
 }
 
 install_dependencies() {
+    dnf install -y amazon-cloudwatch-agent
     sudo dnf install -y java-"$JAVA_VERSION"-amazon-corretto-headless
     sudo dnf install python3-pip -y
     pip3 install mcstatus
@@ -47,6 +48,16 @@ EOF
 
 install_dependencies
 mount_EBS_volume
+
+cat <<EOF > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+${cloudwatch_config}
+EOF
+
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+-a fetch-config \
+-m ec2 \
+-c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json \
+-s
 
 metadata_token=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" \
   -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
