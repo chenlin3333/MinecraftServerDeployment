@@ -6,76 +6,84 @@ resource "aws_cloudwatch_dashboard" "minecraft_infrastructure" {
     widgets = [
 
       {
-        type = "metric"
-        x = 0
-        y = 0
-        width = 24
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 24
         height = 6
 
         properties = {
-          title = "CPU Usage - Proxy and Minecraft Server"
+          title  = "CPU Usage - Proxy and Minecraft Server"
           region = data.aws_region.current.region
-          view = "timeSeries"
+          view   = "timeSeries"
           period = 60
-          stat = "Average"
+          stat   = "Average"
 
           metrics = [
             [
               "Minecraft/Infrastructure",
-              "usage_user",
+              "cpu_usage_user",
               "InstanceId",
-              aws_instance.minecraft_proxy.id,
+              aws_instance.server_proxy.id,
+              "cpu",
+              "cpu-total",
               { label = "Proxy - User CPU" }
             ],
             [
               "Minecraft/Infrastructure",
-              "usage_user",
+              "cpu_usage_user",
               "InstanceId",
               aws_instance.minecraft_server.id,
+              "cpu",
+              "cpu-total",
               { label = "Server - User CPU" }
             ],
             [
               "Minecraft/Infrastructure",
-              "usage_system",
+              "cpu_usage_system",
               "InstanceId",
-              aws_instance.minecraft_proxy.id,
+              aws_instance.server_proxy.id,
+              "cpu",
+              "cpu-total",
               { label = "Proxy - System CPU" }
             ],
             [
               "Minecraft/Infrastructure",
-              "usage_system",
+              "cpu_usage_system",
               "InstanceId",
               aws_instance.minecraft_server.id,
+              "cpu",
+              "cpu-total",
               { label = "Server - System CPU" }
             ]
           ]
         }
       },
       {
-        type = "metric"
-        x = 0
-        y = 6
-        width = 12
+        type   = "metric"
+        x      = 0
+        y      = 6
+        width  = 12
         height = 6
 
         properties = {
-          title = "Memory Usage - Proxy and Server"
+          title  = "Memory Usage - Proxy and Server"
           region = data.aws_region.current.region
-          view = "timeSeries"
+          view   = "timeSeries"
           period = 60
-          stat = "Average"
+          stat   = "Average"
 
           metrics = [
             [
               "Minecraft/Infrastructure",
-              "used_percent",
+              "mem_used_percent",
               "InstanceId",
-              aws_instance.minecraft_proxy.id,
+              aws_instance.server_proxy.id,
               { label = "Proxy Memory (%)" }
             ],
             [
               "Minecraft/Infrastructure",
-              "used_percent",
+              "mem_used_percent",
               "InstanceId",
               aws_instance.minecraft_server.id,
               { label = "Server Memory (%)" }
@@ -91,36 +99,40 @@ resource "aws_cloudwatch_dashboard" "minecraft_infrastructure" {
         }
       },
       {
-        type = "metric"
-        x = 12
-        y = 12
-        width = 12
+        type   = "metric"
+        x      = 12
+        y      = 12
+        width  = 12
         height = 6
 
         properties = {
-          title = "Root Disk Usage"
+          title  = "Root Disk Usage"
           region = data.aws_region.current.region
-          view = "timeSeries"
+          view   = "timeSeries"
           period = 60
-          stat = "Average"
+          stat   = "Average"
 
           metrics = [
             [
               "Minecraft/Infrastructure",
-              "used_percent",
+              "disk_used_percent",
               "InstanceId",
-              aws_instance.minecraft_proxy.id,
+              aws_instance.server_proxy.id,
               "path",
               "/",
+              "fstype",
+              "xfs",
               { label = "Proxy Disk (%)" }
             ],
             [
               "Minecraft/Infrastructure",
-              "used_percent",
+              "disk_used_percent",
               "InstanceId",
               aws_instance.minecraft_server.id,
               "path",
               "/",
+              "fstype",
+              "xfs",
               { label = "Server Disk (%)" }
             ]
           ]
@@ -134,16 +146,16 @@ resource "aws_cloudwatch_dashboard" "minecraft_infrastructure" {
         }
       },
       {
-        type = "log"
-        x = 0
-        y = 18
-        width = 24
+        type   = "log"
+        x      = 0
+        y      = 18
+        width  = 24
         height = 8
 
         properties = {
-          title = "Minecraft Proxy Logs"
+          title  = "Minecraft Proxy Logs"
           region = data.aws_region.current.region
-          view = "table"
+          view   = "table"
 
           query = "SOURCE '/minecraft/proxy' | fields @timestamp, @logStream, @message | sort @timestamp desc | limit 100"
         }

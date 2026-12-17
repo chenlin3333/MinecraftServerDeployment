@@ -49,10 +49,10 @@ EOF
 install_dependencies
 mount_EBS_volume
 
-cat <<EOF > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+cat <<'EOF' > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 ${cloudwatch_config}
 EOF
-
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
 -a fetch-config \
 -m ec2 \

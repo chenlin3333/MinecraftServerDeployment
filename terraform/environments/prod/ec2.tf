@@ -1,6 +1,6 @@
 resource "aws_instance" "server_proxy" {
   ami                  = data.aws_ami.aws_linux_ami.id
-  instance_type        = "t4g.nano"
+  instance_type        = "t4g.micro"
   availability_zone    = var.availability_zone
   iam_instance_profile = aws_iam_instance_profile.ec2_profile.name
 
@@ -38,7 +38,7 @@ resource "aws_instance" "minecraft_server" {
     server_address       = aws_eip.minecraft_server_eip.public_ip
     region               = data.aws_region.current.region
     idle_monitor_script  = file("${path.module}/scripts/idle_monitor.py")
-    cloudwatch_config     = file("${path.module}/cloudwatch/server_cloudwatch_agent.json")
+    cloudwatch_config    = file("${path.module}/cloudwatch/server_cloudwatch_agent.json")
   })
 
   user_data_replace_on_change = true

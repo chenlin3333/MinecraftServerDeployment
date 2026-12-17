@@ -10,7 +10,8 @@ python3 -m venv /opt/venv
 
 dnf install -y amazon-cloudwatch-agent
 
-cat <<EOF > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+cat <<'EOF' > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 ${cloudwatch_config}
 EOF
 

@@ -51,11 +51,6 @@ resource "aws_iam_role_policy_attachment" "attach_lifecycle_policy" {
   policy_arn = aws_iam_policy.ec2_lifecycle_policy.arn
 }
 
-resource "aws_iam_role_policy_attachment" "attach_cloudwatch_policy" {
-  role       = aws_iam_role.ec2_role.name
-  policy_arn = aws_iam_policy.cloudwatch_metrics_policy.arn
-}
-
 resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
